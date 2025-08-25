@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Player Buzzer</title>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background-color: #f0f0f0;
+      padding: 10px;
+    }
+
+    #nameForm {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    #name {
+      padding: 12px;
+      font-size: 16px;
+      width: 100%;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+    }
+
+    #joinButton {
+      padding: 12px 24px;
+      font-size: 18px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100%;
+      max-width: 200px;
+    }
+
+    #joinButton:hover {
+      background-color: #0056b3;
+    }
+
+    #buzzSection {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    #buzzButton {
+      padding: 20px;
+      font-size: 24px;
+      background-color: #dc3545;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      width: 100%;
+      max-width: 300px;
+      height: 100px;
+      touch-action: manipulation;
+    }
+
+    #buzzButton:disabled {
+      background-color: #6c757d;
+      cursor: not-allowed;
+    }
+
+    #buzzButton:hover:not(:disabled) {
+      background-color: #c82333;
+    }
+
+    #status {
+      font-size: 18px;
+      text-align: center;
+      color: #333;
+    }
+
+    @media (max-width: 600px) {
+      #buzzButton {
+        height: 120px; 
+        font-size: 28px;
+      }
+
+      #name {
+        font-size: 14px;
+      }
+
+      #joinButton {
+        font-size: 16px;
+      }
+
+      #status {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="nameForm">
+    <label for="name">Enter your name:</label>
+    <input type="text" id="name" />
+    <button id="joinButton">Join</button>
+  </div>
+  <div id="buzzSection">
+    <button id="buzzButton">Buzz</button>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const socket = io();
+
+    const nameInput = document.getElementById('name');
+    const joinButton = document.getElementById('joinButton');
+    const nameForm = document.getElementById('nameForm');
+    const buzzSection = document.getElementById('buzzSection');
+    const buzzButton = document.getElementById('buzzButton');
+    const status = document.getElementById('status');
+
+   
+    const savedName = localStorage.getItem('playerName');
+    if (savedName) {
+      nameInput.value = savedName;
+    }
+
+    joinButton.addEventListener('click', () => {
+      const name = nameInput.value.trim();
+      if (name) {
+        localStorage.setItem('playerName', name);
+        socket.emit('join', name);
+      }
+    });
+
+    socket.on('joined', (name) => {
+      nameForm.style.display = 'none';
+      buzzSection.style.display = 'flex';
+      status.textContent = 'Ready to buzz!';
+    });
+
+    socket.on('error', (msg) => {
+      alert(msg);
+    });
+
+    buzzButton.addEventListener('click', () => {
+      socket.emit('buzz');
+      buzzButton.disabled = true;
+      status.textContent = 'You buzzed! Waiting for result...';
+    });
+
+    socket.on('winner', (winner) => {
+      buzzButton.disabled = true;
+      status.textContent = `Winner is ${winner}!`;
+    });
+
+    socket.on('reset', () => {
+      buzzButton.disabled = false;
+      status.textContent = 'Ready to buzz!';
+    });
+  </script>
+</body>
+</html>
